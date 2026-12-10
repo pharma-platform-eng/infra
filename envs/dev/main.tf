@@ -5,7 +5,6 @@ locals {
   region  = "us-east-1"
 }
 
-data "aws_caller_identity" "current" {}
 
 module "vpc" {
   source = "../../modules/vpc"
@@ -86,4 +85,3 @@ module "secrets_manager" {
   jwt_secret  = var.jwt_secret
 }
 # Initial dev environment setup
-data "aws_caller_identity" "current" {}
