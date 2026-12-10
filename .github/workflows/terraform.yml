@@ -96,7 +96,7 @@ jobs:
         if: steps.plan.outcome == 'success'
         run: |
           echo "### Terraform Plan Summary" >> "\$GITHUB_STEP_SUMMARY"
-          echo '```text' >> "\$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
           terraform show -no-color tfplan | grep -E "^Plan:|^No changes" >> "\$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           
