@@ -1,4 +1,3 @@
-# Pharma app Infrastructure provisioning
 locals {
   project = "pharma"
   env     = "dev"
