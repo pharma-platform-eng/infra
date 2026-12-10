@@ -1,4 +1,3 @@
-# Pharma Platform - Development Environment Infrastructure
 locals {
   project = "pharma"
   env     = "dev"
