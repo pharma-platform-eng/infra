@@ -80,13 +80,18 @@ jobs:
       - name: Terraform Plan
         id: plan
         run: |
+          set -o pipefail
           terraform plan \
             -var="db_password=${{ secrets.DEV_DB_PASSWORD }}" \
             -var="jwt_secret=${{ secrets.DEV_JWT_SECRET }}" \
             -var="github_org=${{ vars.GH_ORG }}" \
             -out=tfplan \
-            -no-color
-        continue-on-error: true
+            -no-color 2>&1 | tee plan_output.txt
+
+          echo "### Terraform Plan Output" >> $GITHUB_STEP_SUMMARY
+          echo '```hcl' >> \$GITHUB_STEP_SUMMARY
+          grep -E "^(Plan:|No changes\.|Error:)" plan_output.txt >> \(GITHUB_STEP_SUMMARY \vert{}\vert{} tail -n 30 plan_output.txt >>\)GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
 
       - name: Check plan status
         if: steps.plan.outcome == 'failure'
