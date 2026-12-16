@@ -1,3 +1,9 @@
+# -----------------------------------------------------------------------------
+# Pharma Platform — Dev Environment Infrastructure
+# Provisions VPC, EKS Cluster, RDS PostgreSQL, ECR Repositories,
+# Secrets Manager, and GitHub Actions OIDC IAM Roles.
+# -----------------------------------------------------------------------------
+
 locals {
   project = "pharma"
   env     = "dev"
