@@ -1,9 +1,16 @@
 name: Terraform Infrastructure
 
-# PR to main      → plan only (auto)
-# Manual dispatch → plan, apply, or destroy dev environment
+# PR to main         → plan only (auto)
+# Push/merge to main → plan (auto) → approval gate → apply
+# Manual dispatch    → plan, apply, or destroy dev environment
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'envs/dev/**'
+      - 'modules/**'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
     paths:
@@ -41,6 +48,7 @@ jobs:
     name: Terraform Plan
     runs-on: ubuntu-latest
     if: |
+      github.event_name == 'push' ||
       github.event_name == 'pull_request' ||
       github.event.inputs.action == 'plan' ||
       github.event.inputs.action == 'apply'
@@ -112,7 +120,9 @@ jobs:
     name: Terraform Apply
     runs-on: ubuntu-latest
     needs: plan
-    if: github.event.inputs.action == 'apply'
+    if: |
+      (github.ref == 'refs/heads/main' && github.event_name == 'push') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'apply')
     environment: dev   # ← pauses here and waits for manual approval
     defaults:
       run:
@@ -159,6 +169,7 @@ jobs:
     name: Terraform Destroy
     runs-on: ubuntu-latest
     if: |
+      github.event_name == 'workflow_dispatch' &&
       github.event.inputs.action == 'destroy' &&
       github.event.inputs.confirm_destroy == 'destroy'
     environment: dev   # ← approval gate for destroy too
