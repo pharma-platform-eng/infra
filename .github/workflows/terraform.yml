@@ -1,8 +1,15 @@
 name: Terraform Infrastructure
 
-# Manual dispatch only → plan, apply, or destroy dev environment
+# PR to main      → plan only (auto)
+# Manual dispatch → plan, apply, or destroy dev environment
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'envs/dev/**'
+      - 'modules/**'
+      - '.github/workflows/**'
   workflow_dispatch:
     inputs:
       action:
@@ -34,6 +41,7 @@ jobs:
     name: Terraform Plan
     runs-on: ubuntu-latest
     if: |
+      github.event_name == 'pull_request' ||
       github.event.inputs.action == 'plan' ||
       github.event.inputs.action == 'apply'
     defaults:
