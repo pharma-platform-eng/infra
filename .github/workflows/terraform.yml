@@ -71,6 +71,47 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
+      - name: Ensure Terraform S3 State Bucket Exists
+        env:
+          BUCKET_NAME: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          if [ -z "$BUCKET_NAME" ]; then
+            echo "Error: vars.TF_STATE_BUCKET is not set in GitHub repository variables."
+            exit 1
+          fi
+
+          if ! aws s3api head-bucket --bucket "$BUCKET_NAME" 2>/dev/null; then
+            echo "Creating Terraform state bucket: $BUCKET_NAME in $AWS_REGION"
+            if [ "$AWS_REGION" = "us-east-1" ]; then
+              aws s3api create-bucket \
+                --bucket "$BUCKET_NAME" \
+                --region "$AWS_REGION"
+            else
+              aws s3api create-bucket \
+                --bucket "$BUCKET_NAME" \
+                --region "$AWS_REGION" \
+                --create-bucket-configuration LocationConstraint="$AWS_REGION"
+            fi
+
+            echo "Enabling versioning, encryption, and public access block..."
+            aws s3api put-bucket-versioning \
+              --bucket "$BUCKET_NAME" \
+              --versioning-configuration Status=Enabled
+
+            aws s3api put-bucket-encryption \
+              --bucket "$BUCKET_NAME" \
+              --server-side-encryption-configuration '{
+                "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}]
+              }'
+
+            aws s3api put-public-access-block \
+              --bucket "$BUCKET_NAME" \
+              --public-access-block-configuration \
+              "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
+          else
+            echo "Terraform state bucket $BUCKET_NAME already exists."
+          fi
+
       - name: Terraform Format Check
         id: fmt
         run: terraform fmt -check -recursive
@@ -172,7 +213,7 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       github.event.inputs.action == 'destroy' &&
       github.event.inputs.confirm_destroy == 'destroy'
-    environment: dev   # ← approval gate for destroy too
+    environment: dev  
     defaults:
       run:
         working-directory: envs/dev
